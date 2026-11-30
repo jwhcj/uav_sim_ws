@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>mid360_drone_350</name>
+  <version>0.0.1</version>
+  <description>Gazebo model (PX4 iris + Livox Mid-360 + TF-Luna-like rangefinder) and test world</description>
+  <maintainer email="user@todo.todo">user</maintainer>
+  <license>BSD</license>
+  <buildtool_depend>catkin</buildtool_depend>
+</package>

@@ -1,0 +1,233 @@
+Panels:
+  - Class: rviz/Displays
+    Help Height: 0
+    Name: Displays
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.6
+    Tree Height: 600
+  - Class: rviz/Tool Properties
+    Expanded:
+      - /2D Nav Goal1
+      - /Publish Point1
+    Name: Tool Properties
+    Splitter Ratio: 0.5
+  - Class: rviz/Views
+    Expanded:
+      - /Current View1
+    Name: Views
+    Splitter Ratio: 0.5
+Preferences:
+  PromptSaveOnExit: false
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz/Grid
+      Name: Field grid 5x5m (1m cells)
+      Enabled: true
+      Alpha: 0.8
+      Cell Size: 1
+      Color: 200; 200; 200
+      Line Style:
+        Line Width: 0.02
+        Value: Billboards
+      Normal Cell Count: 0
+      Offset:
+        X: 2.5
+        Y: 2.5
+        Z: 0
+      Plane: XY
+      Plane Cell Count: 5
+      Reference Frame: field
+      Value: true
+    - Class: rviz/Axes
+      Name: Field origin (red=x, green=y)
+      Enabled: true
+      Length: 0.6
+      Radius: 0.03
+      Reference Frame: field
+      Show Trail: false
+      Alpha: 1
+      Value: true
+    - Class: rviz/Axes
+      Name: Takeoff point / FAST_LIO origin (world)
+      Enabled: true
+      Length: 0.3
+      Radius: 0.015
+      Reference Frame: world
+      Show Trail: false
+      Alpha: 1
+      Value: true
+    - Class: rviz/Marker
+      Name: Drone
+      Enabled: true
+      Marker Topic: /drone_0_odom_visualization/robot
+      Namespaces: {}
+      Queue Size: 100
+      Value: true
+    - Class: rviz/Path
+      Name: Flown path
+      Enabled: true
+      Alpha: 1
+      Buffer Length: 1
+      Color: 50; 220; 50
+      Head Diameter: 0.3
+      Head Length: 0.2
+      Length: 0.3
+      Line Style: Billboards
+      Line Width: 0.03
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.03
+      Shaft Diameter: 0.1
+      Shaft Length: 0.1
+      Topic: /drone_0_odom_visualization/path
+      Unreliable: false
+      Value: true
+    - Class: rviz/Path
+      Name: Planned trajectory
+      Enabled: true
+      Alpha: 1
+      Buffer Length: 1
+      Color: 255; 140; 0
+      Head Diameter: 0.3
+      Head Length: 0.2
+      Length: 0.3
+      Line Style: Billboards
+      Line Width: 0.05
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.03
+      Shaft Diameter: 0.1
+      Shaft Length: 0.1
+      Topic: /planning/planned_path
+      Unreliable: false
+      Value: true
+    - Class: rviz/Marker
+      Name: Goal / waypoints
+      Enabled: true
+      Marker Topic: /drone_0_ego_planner_node/goal_point
+      Namespaces: {}
+      Queue Size: 100
+      Value: true
+    - Class: rviz/Marker
+      Name: Global reference (ego)
+      Enabled: false
+      Marker Topic: /drone_0_ego_planner_node/global_list
+      Namespaces: {}
+      Queue Size: 100
+      Value: false
+    - Class: rviz/PointCloud2
+      Name: Lidar scan (colored by height)
+      Enabled: true
+      Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 2.5
+        Min Value: -0.2
+        Value: false
+      Axis: Z
+      Channel Name: intensity
+      Color: 255; 255; 255
+      Color Transformer: AxisColor
+      Decay Time: 0
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Size (Pixels): 3
+      Size (m): 0.03
+      Style: Points
+      Topic: /cloud_registered
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: true
+    - Class: rviz/PointCloud2
+      Name: Planner obstacle map (inflated by 0.3 m)
+      Enabled: true
+      Alpha: 0.15
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Color: 120; 120; 255
+      Color Transformer: FlatColor
+      Decay Time: 0
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: false
+      Size (Pixels): 3
+      Size (m): 0.05
+      Style: Boxes
+      Topic: /drone_0_ego_planner_node/grid_map/occupancy_inflate
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 40; 40; 45
+    Default Light: true
+    Fixed Frame: field
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+      Hide Inactive Objects: true
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+    - Class: rviz/FocusCamera
+    - Class: rviz/Measure
+    - Class: rviz/SetGoal
+      Topic: /goal_field
+    - Class: rviz/PublishPoint
+      Single click: true
+      Topic: /clicked_point
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 9
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.06
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Field of View: 0.785
+      Focal Point:
+        X: 2.5
+        Y: 2.5
+        Z: 0
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.01
+      Pitch: 1.3
+      Target Frame: field
+      Yaw: 3.1416
+    Saved: ~
+Window Geometry:
+  Height: 900
+  Width: 1500
+  X: 60
+  Y: 60

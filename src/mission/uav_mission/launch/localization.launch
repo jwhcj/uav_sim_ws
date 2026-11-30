@@ -1,0 +1,52 @@
+<launch>
+  <!-- FAST_LIO (sim config) + /Odometry -> PX4 vision pose + frames + drone visualization + RViz -->
+  <!-- frames: field = competition field corner (Gazebo world origin); world = FAST_LIO origin (= Mid-360 at takeoff),
+       level (ego-planner/px4ctrl frame); camera_init = FAST_LIO's own frame = world pitched by lidar_pitch_deg -->
+  <arg name="takeoff_x" default="0.0"/>
+  <arg name="takeoff_y" default="0.0"/>
+  <arg name="takeoff_z" default="0.17"/>   <!-- Mid-360 height above ground when the drone sits on the pad -->
+  <arg name="rviz" default="true"/>
+  <!-- Mid-360 nose-down mounting tilt (deg). Must match the mid360_link pose in the drone SDF (0 = level mount) -->
+  <arg name="lidar_pitch_deg" default="25"/>
+
+  <rosparam command="load" file="$(find uav_mission)/config/fastlio_mid360_sim.yaml"/>
+  <param name="feature_extract_enable" type="bool" value="0"/>
+  <param name="point_filter_num" type="int" value="3"/>
+  <param name="max_iteration" type="int" value="3"/>
+  <!-- 0.2 (stock 0.5): with the tilted Mid-360, 0.5 m voxels let FAST_LIO settle ~0.17 m off within 1.5 s of start-up
+       on the pad (3/3 runs); 0.2 -> ~0.035 m -->
+  <param name="filter_size_surf" type="double" value="0.2"/>
+  <param name="filter_size_map" type="double" value="0.2"/>
+  <param name="cube_side_length" type="double" value="1000"/>
+  <param name="runtime_pos_log_enable" type="bool" value="0"/>
+  <!-- FAST_LIO's frame (camera_init) is the tilted Mid-360 at start-up -> its raw output goes to /lio/*, and lio_level.py
+       republishes /Odometry (level world, level base_link attitude) and /cloud_registered (level world) for everyone else -->
+  <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen">
+    <remap from="/Odometry" to="/lio/Odometry"/>
+    <remap from="/cloud_registered" to="/lio/cloud_registered"/>
+  </node>
+  <node pkg="lio_to_mavros" type="lio_level.py" name="lio_level" output="screen">
+    <param name="lidar_pitch_deg" value="$(arg lidar_pitch_deg)"/>
+  </node>
+
+  <node pkg="lio_to_mavros" type="odom_to_vision_pose.py" name="odom_to_vision_pose" output="screen"/>
+
+  <node pkg="tf2_ros" type="static_transform_publisher" name="tf_field_world"
+        args="$(arg takeoff_x) $(arg takeoff_y) $(arg takeoff_z) 0 0 0 field world"/>
+  <node pkg="tf2_ros" type="static_transform_publisher" name="tf_world_camera_init"
+        args="$(eval '0 0 0 0 %.7f 0 world camera_init' % (float(arg('lidar_pitch_deg')) * 3.141592653589793 / 180))"/>
+
+  <node pkg="odom_visualization" type="odom_visualization" name="drone_0_odom_visualization" output="screen">
+    <remap from="~odom" to="/Odometry"/>
+    <param name="color/a" value="1.0"/>
+    <param name="color/r" value="0.1"/>
+    <param name="color/g" value="0.4"/>
+    <param name="color/b" value="1.0"/>
+    <param name="covariance_scale" value="100.0"/>
+    <param name="robot_scale" value="1.0"/>
+    <param name="tf45" value="false"/>
+    <param name="drone_id" value="0"/>
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="uav_rviz" args="-d $(find uav_mission)/rviz/uav_sim.rviz"/>
+</launch>

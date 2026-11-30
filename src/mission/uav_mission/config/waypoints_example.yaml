@@ -1,0 +1,10 @@
+# 航点任务示例（场地坐标系 field：原点 = 场地右下角，x 朝图上方，y 朝图左方，z = 离地高度，单位 m）
+# 用法：MISSION=/root/uav_sim_ws/src/mission/uav_mission/config/waypoints_example.yaml start_all.sh
+#      然后 takeoff.sh，起飞到位约 2 秒后自动开始按顺序飞航点。
+# 规则（ego-planner 行为）：中间航点进入 1 m 范围就切到下一个（不会精确经过），最后一个航点精确到达并悬停。
+# 航点不要放在障碍物膨胀范围内（膨胀是方形：x、y 方向各离柱子、围墙表面 > 0.3 m 才保险，最好 ≥ 0.5 m）。
+# z 必须在规划高度带（FLY_Z_MIN~FLY_Z_MAX，默认 1.0~1.4）里面，离上下界都至少留 0.15 m：
+# 高度带以外在规划器眼里就是障碍物（z 正好等于下界也算），会报 drone is in obstacle / Ran out of pool。
+waypoints:
+  - [2.6, 1.0, 1.2]
+  - [4.5, 4.5, 1.2]    # 降落区

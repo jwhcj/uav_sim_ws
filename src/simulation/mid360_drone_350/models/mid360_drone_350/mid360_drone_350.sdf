@@ -1,0 +1,464 @@
+<?xml version="1.0"?>
+<!-- DolphinRC 7X (7-inch long-X, wheelbase 295 mm) + Livox Mid-360 (top, tilted 25 deg nose-down) + downward TF-Luna.
+     Standalone copy of PX4 sitl_gazebo models/iris/iris.sdf (v1.13.2); the stock iris is NOT included or modified.
+     Changes vs iris:
+       size     base_link collision 0.24 x 0.22 x 0.08 m; rotors at (+-0.112, +-0.097, 0.03); prop radius 0.089 m (7")
+                -> outline with props 0.40 x 0.37 m, tip-to-tip diagonal 0.475 m (iris: 0.52 x 0.70 m, 0.77 m)
+       mass     total 1.450 kg = base_link 1.125 + Mid-360 0.265 + TF-Luna 0.010 + imu 0.015 + gps 0.015 + 4 x rotor 0.005
+       inertia  base_link from components: 4 x 50 g motors at the arm tips + 4 x 25 g arms + 0.825 kg centre stack
+                (battery/FC/computer, 0.16 x 0.09 x 0.06 m); Mid-360 is its own link 0.08 m above;
+                rotor links keep iris' prop inertia scaled by (7/10)^2
+                -> whole vehicle about its CoG (0.015 m above base_link): Ixx 0.0049  Iyy 0.0074  Izz 0.0087 kg m^2
+                (iris + Mid-360: ~0.031 / 0.031 / 0.055)
+       motors   motorConstant 1.1e-5: hover ~569 rad/s (PWM ~1470, thrust ~0.44), max 1050 rad/s -> thrust/weight ~3.4
+                (iris+Mid-360 was 1.83 kg, hover PWM ~1777 of 1950, thrust/weight ~1.4: saturates when tilting hard)
+                momentConstant 0.016 (7" prop torque/thrust), rotorDragCoefficient scaled by prop size
+       PX4      airframe 10019 uses mixer quad_x (iris: quad_w) and lower roll/pitch rate gains for this lighter frame -->
+<sdf version="1.6">
+  <model name="mid360_drone_350">
+    <link name="base_link">
+      <pose>0 0 0 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>1.125</mass>
+        <inertia>
+          <ixx>0.0031</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.0050</iyy><iyz>0</iyz>
+          <izz>0.0075</izz>
+        </inertia>
+      </inertial>
+      <collision name="base_link_inertia_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><box><size>0.24 0.22 0.08</size></box></geometry>
+        <surface>
+          <contact><ode><min_depth>0.001</min_depth><max_vel>0</max_vel></ode></contact>
+          <friction><ode/></friction>
+        </surface>
+      </collision>
+      <!-- visuals: centre stack, two diagonal arms (X), four motor cans -->
+      <visual name="body_visual">
+        <pose>0 0 0.005 0 0 0</pose>
+        <geometry><box><size>0.15 0.075 0.045</size></box></geometry>
+        <material><script><name>Gazebo/DarkGrey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="arm_fr_bl_visual">
+        <pose>0 0 0.01 0 0 -0.7136</pose>
+        <geometry><box><size>0.296 0.024 0.006</size></box></geometry>
+        <material><script><name>Gazebo/Black</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="arm_fl_br_visual">
+        <pose>0 0 0.01 0 0 0.7136</pose>
+        <geometry><box><size>0.296 0.024 0.006</size></box></geometry>
+        <material><script><name>Gazebo/Black</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="motor_0_visual">
+        <pose>0.112 -0.097 0.02 0 0 0</pose>
+        <geometry><cylinder><radius>0.0175</radius><length>0.02</length></cylinder></geometry>
+        <material><script><name>Gazebo/Grey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="motor_1_visual">
+        <pose>-0.112 0.097 0.02 0 0 0</pose>
+        <geometry><cylinder><radius>0.0175</radius><length>0.02</length></cylinder></geometry>
+        <material><script><name>Gazebo/Grey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="motor_2_visual">
+        <pose>0.112 0.097 0.02 0 0 0</pose>
+        <geometry><cylinder><radius>0.0175</radius><length>0.02</length></cylinder></geometry>
+        <material><script><name>Gazebo/Grey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <visual name="motor_3_visual">
+        <pose>-0.112 -0.097 0.02 0 0 0</pose>
+        <geometry><cylinder><radius>0.0175</radius><length>0.02</length></cylinder></geometry>
+        <material><script><name>Gazebo/Grey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+    </link>
+
+    <link name="/imu_link">
+      <pose>0 0 0 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.015</mass>
+        <inertia><ixx>1e-05</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-05</iyy><iyz>0</iyz><izz>1e-05</izz></inertia>
+      </inertial>
+    </link>
+    <joint name="/imu_joint" type="revolute">
+      <child>/imu_link</child>
+      <parent>base_link</parent>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit><lower>0</lower><upper>0</upper><effort>0</effort><velocity>0</velocity></limit>
+        <dynamics><spring_reference>0</spring_reference><spring_stiffness>0</spring_stiffness></dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+
+    <!-- rotors: same numbering / spin direction as iris and PX4 quad_x:
+         0 front-right CCW, 1 back-left CCW, 2 front-left CW, 3 back-right CW -->
+    <link name="rotor_0">
+      <pose>0.112 -0.097 0.03 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.005</mass>
+        <inertia><ixx>4.7e-07</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1.31e-04</iyy><iyz>0</iyz><izz>1.32e-04</izz></inertia>
+      </inertial>
+      <collision name="rotor_0_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><cylinder><length>0.005</length><radius>0.089</radius></cylinder></geometry>
+        <surface><contact><ode/></contact><friction><ode/></friction></surface>
+      </collision>
+      <visual name="rotor_0_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><scale>0.695 0.695 0.695</scale><uri>model://iris/meshes/iris_prop_ccw.dae</uri></mesh></geometry>
+        <material><script><name>Gazebo/Blue</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+    </link>
+    <joint name="rotor_0_joint" type="revolute">
+      <child>rotor_0</child>
+      <parent>base_link</parent>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-1e+16</lower><upper>1e+16</upper></limit>
+        <dynamics><spring_reference>0</spring_reference><spring_stiffness>0</spring_stiffness></dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+
+    <link name="rotor_1">
+      <pose>-0.112 0.097 0.03 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.005</mass>
+        <inertia><ixx>4.7e-07</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1.31e-04</iyy><iyz>0</iyz><izz>1.32e-04</izz></inertia>
+      </inertial>
+      <collision name="rotor_1_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><cylinder><length>0.005</length><radius>0.089</radius></cylinder></geometry>
+        <surface><contact><ode/></contact><friction><ode/></friction></surface>
+      </collision>
+      <visual name="rotor_1_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><scale>0.695 0.695 0.695</scale><uri>model://iris/meshes/iris_prop_ccw.dae</uri></mesh></geometry>
+        <material><script><name>Gazebo/DarkGrey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+    </link>
+    <joint name="rotor_1_joint" type="revolute">
+      <child>rotor_1</child>
+      <parent>base_link</parent>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-1e+16</lower><upper>1e+16</upper></limit>
+        <dynamics><spring_reference>0</spring_reference><spring_stiffness>0</spring_stiffness></dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+
+    <link name="rotor_2">
+      <pose>0.112 0.097 0.03 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.005</mass>
+        <inertia><ixx>4.7e-07</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1.31e-04</iyy><iyz>0</iyz><izz>1.32e-04</izz></inertia>
+      </inertial>
+      <collision name="rotor_2_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><cylinder><length>0.005</length><radius>0.089</radius></cylinder></geometry>
+        <surface><contact><ode/></contact><friction><ode/></friction></surface>
+      </collision>
+      <visual name="rotor_2_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><scale>0.695 0.695 0.695</scale><uri>model://iris/meshes/iris_prop_cw.dae</uri></mesh></geometry>
+        <material><script><name>Gazebo/Blue</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+    </link>
+    <joint name="rotor_2_joint" type="revolute">
+      <child>rotor_2</child>
+      <parent>base_link</parent>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-1e+16</lower><upper>1e+16</upper></limit>
+        <dynamics><spring_reference>0</spring_reference><spring_stiffness>0</spring_stiffness></dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+
+    <link name="rotor_3">
+      <pose>-0.112 -0.097 0.03 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.005</mass>
+        <inertia><ixx>4.7e-07</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1.31e-04</iyy><iyz>0</iyz><izz>1.32e-04</izz></inertia>
+      </inertial>
+      <collision name="rotor_3_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><cylinder><length>0.005</length><radius>0.089</radius></cylinder></geometry>
+        <surface><contact><ode/></contact><friction><ode/></friction></surface>
+      </collision>
+      <visual name="rotor_3_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><scale>0.695 0.695 0.695</scale><uri>model://iris/meshes/iris_prop_cw.dae</uri></mesh></geometry>
+        <material><script><name>Gazebo/DarkGrey</name><uri>file://media/materials/scripts/gazebo.material</uri></script></material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+    </link>
+    <joint name="rotor_3_joint" type="revolute">
+      <child>rotor_3</child>
+      <parent>base_link</parent>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-1e+16</lower><upper>1e+16</upper></limit>
+        <dynamics><spring_reference>0</spring_reference><spring_stiffness>0</spring_stiffness></dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+
+    <plugin name="rosbag" filename="libgazebo_multirotor_base_plugin.so">
+      <robotNamespace/>
+      <linkName>base_link</linkName>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <plugin name="front_right_motor_model" filename="libgazebo_motor_model.so">
+      <robotNamespace/>
+      <jointName>rotor_0_joint</jointName>
+      <linkName>rotor_0</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1100</maxRotVelocity>
+      <motorConstant>1.1e-05</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>/gazebo/command/motor_speed</commandSubTopic>
+      <motorNumber>0</motorNumber>
+      <rotorDragCoefficient>0.000125</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>/motor_speed/0</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <plugin name="back_left_motor_model" filename="libgazebo_motor_model.so">
+      <robotNamespace/>
+      <jointName>rotor_1_joint</jointName>
+      <linkName>rotor_1</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1100</maxRotVelocity>
+      <motorConstant>1.1e-05</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>/gazebo/command/motor_speed</commandSubTopic>
+      <motorNumber>1</motorNumber>
+      <rotorDragCoefficient>0.000125</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>/motor_speed/1</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <plugin name="front_left_motor_model" filename="libgazebo_motor_model.so">
+      <robotNamespace/>
+      <jointName>rotor_2_joint</jointName>
+      <linkName>rotor_2</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1100</maxRotVelocity>
+      <motorConstant>1.1e-05</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>/gazebo/command/motor_speed</commandSubTopic>
+      <motorNumber>2</motorNumber>
+      <rotorDragCoefficient>0.000125</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>/motor_speed/2</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+    <plugin name="back_right_motor_model" filename="libgazebo_motor_model.so">
+      <robotNamespace/>
+      <jointName>rotor_3_joint</jointName>
+      <linkName>rotor_3</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1100</maxRotVelocity>
+      <motorConstant>1.1e-05</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>/gazebo/command/motor_speed</commandSubTopic>
+      <motorNumber>3</motorNumber>
+      <rotorDragCoefficient>0.000125</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>/motor_speed/3</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
+
+    <include>
+      <uri>model://gps</uri>
+      <pose>0.05 0 0.03 0 0 0</pose>
+      <name>gps0</name>
+    </include>
+    <joint name="gps0_joint" type="fixed">
+      <child>gps0::link</child>
+      <parent>base_link</parent>
+    </joint>
+    <plugin name="groundtruth_plugin" filename="libgazebo_groundtruth_plugin.so">
+      <robotNamespace/>
+    </plugin>
+    <plugin name="magnetometer_plugin" filename="libgazebo_magnetometer_plugin.so">
+      <robotNamespace/>
+      <pubRate>100</pubRate>
+      <noiseDensity>0.0004</noiseDensity>
+      <randomWalk>6.4e-06</randomWalk>
+      <biasCorrelationTime>600</biasCorrelationTime>
+      <magTopic>/mag</magTopic>
+    </plugin>
+    <plugin name="barometer_plugin" filename="libgazebo_barometer_plugin.so">
+      <robotNamespace/>
+      <pubRate>50</pubRate>
+      <baroTopic>/baro</baroTopic>
+      <baroDriftPaPerSec>0</baroDriftPaPerSec>
+    </plugin>
+    <plugin name="mavlink_interface" filename="libgazebo_mavlink_interface.so">
+      <robotNamespace/>
+      <imuSubTopic>/imu</imuSubTopic>
+      <magSubTopic>/mag</magSubTopic>
+      <baroSubTopic>/baro</baroSubTopic>
+      <mavlink_addr>INADDR_ANY</mavlink_addr>
+      <mavlink_tcp_port>4560</mavlink_tcp_port>
+      <mavlink_udp_port>14560</mavlink_udp_port>
+      <serialEnabled>0</serialEnabled>
+      <serialDevice>/dev/ttyACM0</serialDevice>
+      <baudRate>921600</baudRate>
+      <qgc_addr>INADDR_ANY</qgc_addr>
+      <qgc_udp_port>14550</qgc_udp_port>
+      <sdk_addr>INADDR_ANY</sdk_addr>
+      <sdk_udp_port>14540</sdk_udp_port>
+      <hil_mode>0</hil_mode>
+      <hil_state_level>0</hil_state_level>
+      <send_vision_estimation>0</send_vision_estimation>
+      <send_odometry>1</send_odometry>
+      <enable_lockstep>1</enable_lockstep>
+      <use_tcp>1</use_tcp>
+      <motorSpeedCommandPubTopic>/gazebo/command/motor_speed</motorSpeedCommandPubTopic>
+      <control_channels>
+        <channel name="rotor1">
+          <input_index>0</input_index><input_offset>0</input_offset><input_scaling>1000</input_scaling>
+          <zero_position_disarmed>0</zero_position_disarmed><zero_position_armed>100</zero_position_armed>
+          <joint_control_type>velocity</joint_control_type>
+        </channel>
+        <channel name="rotor2">
+          <input_index>1</input_index><input_offset>0</input_offset><input_scaling>1000</input_scaling>
+          <zero_position_disarmed>0</zero_position_disarmed><zero_position_armed>100</zero_position_armed>
+          <joint_control_type>velocity</joint_control_type>
+        </channel>
+        <channel name="rotor3">
+          <input_index>2</input_index><input_offset>0</input_offset><input_scaling>1000</input_scaling>
+          <zero_position_disarmed>0</zero_position_disarmed><zero_position_armed>100</zero_position_armed>
+          <joint_control_type>velocity</joint_control_type>
+        </channel>
+        <channel name="rotor4">
+          <input_index>3</input_index><input_offset>0</input_offset><input_scaling>1000</input_scaling>
+          <zero_position_disarmed>0</zero_position_disarmed><zero_position_armed>100</zero_position_armed>
+          <joint_control_type>velocity</joint_control_type>
+        </channel>
+      </control_channels>
+    </plugin>
+    <static>0</static>
+    <plugin name="rotors_gazebo_imu_plugin" filename="libgazebo_imu_plugin.so">
+      <robotNamespace/>
+      <linkName>/imu_link</linkName>
+      <imuTopic>/imu</imuTopic>
+      <gyroscopeNoiseDensity>0.00018665</gyroscopeNoiseDensity>
+      <gyroscopeRandomWalk>3.8785e-05</gyroscopeRandomWalk>
+      <gyroscopeBiasCorrelationTime>1000.0</gyroscopeBiasCorrelationTime>
+      <gyroscopeTurnOnBiasSigma>0.0087</gyroscopeTurnOnBiasSigma>
+      <accelerometerNoiseDensity>0.00186</accelerometerNoiseDensity>
+      <accelerometerRandomWalk>0.006</accelerometerRandomWalk>
+      <accelerometerBiasCorrelationTime>300.0</accelerometerBiasCorrelationTime>
+      <accelerometerTurnOnBiasSigma>0.196</accelerometerTurnOnBiasSigma>
+    </plugin>
+
+    <!-- Livox Mid-360 on top, tilted 25 deg nose-down about its centre (0.08 m above base_link): point cloud /livox/lidar
+         (livox_ros_driver2/CustomMsg) + IMU /livox/imu, same frame. FOV -7..+52 deg becomes -32..+27 deg straight ahead,
+         about -6..+46 deg to the sides and +18..+77 deg straight back.
+         The tilt must match lidar_pitch_deg in uav_mission/launch/localization.launch (lio_level.py rotates FAST_LIO's
+         output back to a level world / level base_link) -->
+    <link name="mid360_link">
+      <pose>0 0 0.08 0 0.4363323 0</pose>
+      <inertial>
+        <mass>0.265</mass>
+        <inertia>
+          <ixx>1.63e-4</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1.63e-4</iyy><iyz>0</iyz><izz>1.40e-4</izz>
+        </inertia>
+      </inertial>
+      <visual name="mid360_visual">
+        <geometry><cylinder><radius>0.0325</radius><length>0.065</length></cylinder></geometry>
+        <material><script><name>Gazebo/DarkGrey</name></script></material>
+      </visual>
+
+      <sensor type="ray" name="livox_mid360">
+        <pose>0 0 0 0 0 0</pose>
+        <visualize>false</visualize>
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <plugin name="livox_mid360_plugin" filename="liblivox_laser_simulation.so">
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>100</samples><resolution>1</resolution>
+                <min_angle>-3.1415926535897931</min_angle><max_angle>3.1415926535897931</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>50</samples><resolution>1</resolution>
+                <min_angle>-3.1415926535897931</min_angle><max_angle>3.1415926535897931</max_angle>
+              </vertical>
+            </scan>
+            <range><min>0.1</min><max>40</max><resolution>1</resolution></range>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>0.0</stddev></noise>
+          </ray>
+          <visualize>false</visualize>
+          <samples>20000</samples>
+          <downsample>1</downsample>
+          <csv_file_name>mid360-real-centr.csv</csv_file_name>
+          <publish_pointcloud_type>3</publish_pointcloud_type>
+          <ros_topic>/livox/lidar</ros_topic>
+          <frameName>livox_frame</frameName>
+        </plugin>
+      </sensor>
+
+      <sensor type="imu" name="livox_imu">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <update_rate>200</update_rate>
+        <plugin name="livox_imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+          <topicName>/livox/imu</topicName>
+          <bodyName>mid360_link</bodyName>
+          <updateRateHZ>200.0</updateRateHZ>
+          <gaussianNoise>0.0</gaussianNoise>
+          <xyzOffset>0 0 0</xyzOffset>
+          <rpyOffset>0 0 0</rpyOffset>
+          <frameName>livox_frame</frameName>
+          <initialOrientationAsReference>false</initialOrientationAsReference>
+        </plugin>
+      </sensor>
+    </link>
+    <joint name="mid360_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>mid360_link</child>
+    </joint>
+
+    <!-- downward rangefinder (TF-Luna-like, max 8 m) -> PX4 DISTANCE_SENSOR via mavlink_interface.
+         5 mm above the bottom of the collision box, same as on the old iris-based model -->
+    <include>
+      <uri>model://tfluna_lidar</uri>
+      <pose>0 0 -0.035 0 0 0</pose>
+    </include>
+    <joint name="tfluna_lidar_joint" type="fixed">  <!-- PX4 mavlink_interface subscribes ~/<model>/link/<joint name minus _joint>, must equal included model name -->
+      <parent>base_link</parent>
+      <child>tfluna_lidar::link</child>
+    </joint>
+  </model>
+</sdf>

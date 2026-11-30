@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(lio_to_mavros)
+find_package(catkin REQUIRED)
+catkin_package()
+catkin_install_python(PROGRAMS scripts/odom_to_vision_pose.py scripts/lio_level.py DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})

@@ -1,0 +1,81 @@
+<launch>
+  <!-- Fast-Drone-250 ego-planner + px4ctrl on FAST_LIO (/Odometry, /cloud_registered), sim without RC -->
+  <arg name="max_vel" default="0.5"/>     <!-- m/s（ego-planner 实飞配置是 0.5；用户 2026-11-30 定为 1.0） -->
+  <arg name="max_acc" default="6.0"/>     <!-- m/s^2 -->
+  <arg name="mission" default=""/>        <!-- 空 = 2D Nav Goal 手动点目标；否则为 waypoints_to_ego.py 生成的航点参数文件 -->
+  <!-- 规划高度带（Mid-360 中心离地高度，m）：规划器只在 fly_z_min~fly_z_max 内找路，不会翻越 1.5 m 的柱子、也不会压到地面附近。
+       上限 1.4：比赛规定飞行高度不超过 1.5 m（机身最高点约在 Mid-360 中心上方 4 cm）；下限 1.0：雷达前倾时不能再低（见 CLAUDE.md） -->
+  <arg name="fly_z_min" default="1.0"/>
+  <arg name="fly_z_max" default="1.4"/>
+  <arg name="takeoff_z" default="0.12"/>   <!-- FAST_LIO 原点（起飞时 Mid-360）离地高度，由 start_sim.sh 按场景给出 -->
+  <arg name="drone_id" value="0"/>
+  <arg name="odom_topic" value="/Odometry"/>
+
+  <include file="$(find ego_planner)/launch/advanced_param_exp.xml">
+    <arg name="drone_id" value="$(arg drone_id)"/>
+    <arg name="map_size_x_" value="100"/>
+    <arg name="map_size_y_" value="50"/>
+    <arg name="map_size_z_" value="$(eval arg('fly_z_max') - arg('fly_z_min'))"/>
+    <arg name="odometry_topic" value="$(arg odom_topic)"/>
+    <arg name="obj_num_set" value="10"/>
+    <arg name="camera_pose_topic" value="nouse1"/>
+    <arg name="depth_topic" value="nouse_depth"/>
+    <arg name="cloud_topic" value="/cloud_registered"/>
+    <arg name="cx" value="323.3316345214844"/>
+    <arg name="cy" value="234.95498657226562"/>
+    <arg name="fx" value="384.39654541015625"/>
+    <arg name="fy" value="384.39654541015625"/>
+    <arg name="max_vel" value="$(arg max_vel)"/>
+    <arg name="max_acc" value="$(arg max_acc)"/>
+    <arg name="planning_horizon" value="6"/>
+    <arg name="use_distinctive_trajs" value="false"/>
+    <arg name="flight_type" value="$(eval 2 if arg('mission') else 1)"/>
+    <arg name="point_num" value="1"/>
+    <arg name="point0_x" value="15"/> <arg name="point0_y" value="0"/> <arg name="point0_z" value="1"/>
+    <arg name="point1_x" value="0"/>  <arg name="point1_y" value="0"/> <arg name="point1_z" value="1"/>
+    <arg name="point2_x" value="15"/> <arg name="point2_y" value="0"/> <arg name="point2_z" value="1"/>
+    <arg name="point3_x" value="0"/>  <arg name="point3_y" value="0"/> <arg name="point3_z" value="1"/>
+    <arg name="point4_x" value="15"/> <arg name="point4_y" value="0"/> <arg name="point4_z" value="1"/>
+  </include>
+  <!-- 2D Nav Goal mode never subscribes /traj_start_trigger -> must start triggered (false);
+       waypoint mode must wait for px4ctrl's trigger after takeoff (true), else it plans while still on the ground -->
+  <param name="/drone_$(arg drone_id)_ego_planner_node/fsm/realworld_experiment" value="$(eval bool(arg('mission')))"/>
+  <!-- map floor in the planning (world = FAST_LIO) frame; map top = floor + map_size_z -->
+  <param name="/drone_$(arg drone_id)_ego_planner_node/grid_map/ground_height" value="$(eval arg('fly_z_min') - arg('takeoff_z'))"/>
+  <!-- map / clearance for the 7" frame (tip-to-tip 0.475 m, radius 0.237 m). Upstream: resolution 0.15, inflation 0.299, dist0 0.5.
+       Inflation is square (Chebyshev) and in whole voxels: ceil(inflation/resolution) voxels, plus in practice 1 more voxel
+       because the pillar faces sit exactly on voxel boundaries (lidar points land on both sides).
+       Competition field (walls flush with the 5x5 m edge): every route to the landing pad passes a diagonal pillar gap
+       (corner to corner 0.707 m = 0.5 m in x and in y); square inflation >= 0.25 m closes it and nothing is plannable
+       (0.10 x 3 = 0.30 m, used before the walls were moved flush, finds no route) -> 0.05 x 3 = 0.15 m (0.15~0.20 m).
+       This is BELOW the 0.237 m prop radius: the trajectory may cut pillar corners. Tested 2026-11-30 at 1.0 m/s:
+       3 of 5 flights touched a pillar (0.10 x 1 also hit one) - the 7" frame has only 0.12 m per side in the diagonal gaps.
+       dist0 = soft clearance the optimizer keeps beyond the inflated obstacles (0.5 makes it fight in the 1.0 m gaps).
+       ego-planner memory: ~360 MB at 0.05 m (~130 MB at 0.10 m) -->
+  <param name="/drone_$(arg drone_id)_ego_planner_node/grid_map/resolution" value="0.05"/>
+  <param name="/drone_$(arg drone_id)_ego_planner_node/grid_map/obstacles_inflation" value="0.149"/>
+  <param name="/drone_$(arg drone_id)_ego_planner_node/optimization/dist0" value="0.4"/>
+  <rosparam if="$(eval bool(arg('mission')))" command="load" file="$(arg mission)" ns="drone_$(arg drone_id)_ego_planner_node"/>
+
+  <node pkg="ego_planner" name="drone_$(arg drone_id)_traj_server" type="traj_server" output="screen">
+    <remap from="~planning/bspline" to="drone_$(arg drone_id)_planning/bspline"/>
+    <param name="traj_server/time_forward" value="1.0" type="double"/>
+  </node>
+
+  <node pkg="px4ctrl" type="px4ctrl_node" name="px4ctrl" output="screen">
+    <remap from="~odom" to="$(arg odom_topic)"/>
+    <remap from="~cmd" to="/position_cmd"/>
+    <rosparam command="load" file="$(find px4ctrl)/config/ctrl_param_fpv.yaml"/>
+    <param name="auto_takeoff_land/no_RC" value="true"/>              <!-- sim: no RC transmitter -->
+    <param name="thrust_model/hover_percentage" value="0.47"/>        <!-- 7" sim drone (1.45 kg) hover thrust, PX4 hover_thrust_estimate 0.469 measured -->
+  </node>
+
+  <node pkg="uav_mission" type="goal_relay.py" name="goal_relay" output="screen"/>
+  <node pkg="uav_mission" type="bspline_to_path.py" name="bspline_to_path" output="screen"/>
+
+  <!-- RViz is started here (after ego-planner exists): started earlier, the obstacle-map PointCloud2 display
+       sometimes never subscribes -->
+  <arg name="rviz" default="true"/>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="uav_rviz" args="-d $(find uav_mission)/rviz/uav_sim.rviz"
+        launch-prefix="bash -c 'sleep 5; $0 $@'"/>
+</launch>
